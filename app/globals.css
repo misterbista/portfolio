@@ -635,7 +635,6 @@ strong[data-focus] {
   gap: 2rem;
   min-height: calc(100svh - 3rem);
   padding: clamp(5rem, 16svh, 9rem) 0 clamp(3rem, 6vw, 5rem);
-  scroll-snap-align: start;
 }
 
 .story-footer h2 {
@@ -671,7 +670,7 @@ strong[data-focus] {
 }
 
 .colophon {
-  /* A second landing point at the very end, for browsers that won't settle on the footer's top. */
+  /* The last screen lands on the very end of the page, which every browser settles on reliably. */
   scroll-snap-align: end;
   display: flex;
   justify-content: flex-end;
