@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { siteConfig } from "./site-config";
 import { ThemeToggle } from "./theme-toggle";
-import { ReadingProgress } from "./reading-progress";
+import { ChapterScene } from "./chapter-scene";
 
 const profileJsonLd = {
   "@context": "https://schema.org",
@@ -46,7 +46,6 @@ const profileJsonLd = {
 export default function Home() {
   return (
     <main className="story-shell">
-      <ReadingProgress />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -77,6 +76,7 @@ export default function Home() {
         </nav>
 
         <header className="story-header" id="story-content">
+          <ChapterScene scene={0} />
           <div className="story-header__title">
             <span className="eyebrow">A little about me</span>
             <h1>My Story<span className="title-period">.</span></h1>
@@ -92,10 +92,15 @@ export default function Home() {
               real system.
             </p>
           </div>
+          <a className="scroll-cue" href="#chapter-beginning">
+            <span>Begin the story</span>
+            <span className="scroll-cue__line" aria-hidden="true" />
+          </a>
         </header>
 
         <div className="story-sections">
-          <section className="story-section" aria-labelledby="beginning">
+          <section className="story-section" id="chapter-beginning" aria-labelledby="beginning">
+            <ChapterScene scene={1} />
             <div className="story-section__label">
               <h2 id="beginning"><span className="chapter-number">01 /</span> Beginning</h2>
               <p>Citytech Global · Autovity Tech</p>
@@ -122,6 +127,7 @@ export default function Home() {
           </section>
 
           <section className="story-section" aria-labelledby="ownership">
+            <ChapterScene scene={2} />
             <div className="story-section__label">
               <h2 id="ownership"><span className="chapter-number">02 /</span> Ownership</h2>
               <p>Waterflow Technology</p>
@@ -143,6 +149,7 @@ export default function Home() {
           </section>
 
           <section className="story-section" aria-labelledby="production">
+            <ChapterScene scene={3} />
             <div className="story-section__label">
               <h2 id="production"><span className="chapter-number">03 /</span> Production</h2>
               <p>ITsutra</p>
@@ -169,6 +176,7 @@ export default function Home() {
           </section>
 
           <section className="story-section" aria-labelledby="now">
+            <ChapterScene scene={4} />
             <div className="story-section__label">
               <h2 id="now"><span className="chapter-number">04 /</span> Now</h2>
               <p>Tekkon Nepal · Plancare</p>
@@ -217,6 +225,7 @@ export default function Home() {
         </div>
 
         <footer className="story-footer">
+          <ChapterScene scene={5} />
           <div className="story-footer__invitation">
             <span className="eyebrow">The next conversation</span>
             <h2>Have a system problem<br />worth thinking through?</h2>
