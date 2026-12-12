@@ -94,7 +94,7 @@ export const SCENES: Scene[] = [
     const top = -s * 1.05;
     const fork = -s * 0.2;
     const end = s * 0.62;
-    const drawn = top + (end + s * 0.25 - top) * (0.45 + 0.55 * smoothstep(0, 0.5, p));
+    const drawn = top + (end + s * 0.25 - top) * (0.85 + 0.15 * smoothstep(0, 0.5, p));
     if (y > drawn + 40) return 0;
     const shown = smoothstep(drawn, drawn - 40, y);
     const packet = 0.55 * Math.max(0, Math.sin(y * 0.028 - t * 3)) ** 8;

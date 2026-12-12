@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { network } from "./scenes";
 import { BAYER, readInk, smoothstep } from "./dither";
 
 /*
@@ -27,7 +28,10 @@ const sunrise = (x: number, y: number, w: number, h: number, t: number, r: numbe
   const radius = Math.min(h * 0.2, w * 0.35, 90);
   const sunY = horizon + radius - rise * h * 0.38;
   const dist = Math.hypot(x, y - sunY);
-  const disc = smoothstep(radius + 2, radius - 6, dist) * (0.55 + 0.35 * (1 - (y - (sunY - radius)) / (2 * radius)));
+  // The opening lens returns inside the sun, with its network now still.
+  const detail = dist < radius ? network(x, y - sunY, 0) : 0;
+  const disc = smoothstep(radius + 2, radius - 6, dist) *
+    (0.55 + 0.35 * (1 - (y - (sunY - radius)) / (2 * radius)) - 0.32 * detail);
   const glow = dist > radius ? 0.5 * Math.exp(-(dist - radius) / 40) : 0;
   const rings =
     dist > radius ? 0.25 * Math.exp(-(dist - radius) / 120) * Math.max(0, Math.sin(dist * 0.06 - t * 1.4)) ** 3 : 0;

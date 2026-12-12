@@ -12,9 +12,13 @@
   --link-line: #c9c9c9;
   --muted-hover: #4d4d4d;
   --control-background: #fafafa;
-  --dither-opacity: 0.3;
+  --dither-opacity: 0.2;
   --stage-opacity: 0.42;
+  --ambient-opacity: 0.05;
   --stage-height: 42svh;
+  --reading-height: 30svh;
+  /* The pinned masthead; everything else pins below it. */
+  --masthead-height: calc(5.25rem + env(safe-area-inset-top, 0px));
   --page-gutter: clamp(1.75rem, 5vw, 3rem);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -31,8 +35,9 @@
   --link-line: #51524e;
   --muted-hover: #c4c4be;
   --control-background: #181917;
-  --dither-opacity: 0.26;
+  --dither-opacity: 0.17;
   --stage-opacity: 0.5;
+  --ambient-opacity: 0.06;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,8 +53,9 @@
     --link-line: #51524e;
     --muted-hover: #c4c4be;
     --control-background: #181917;
-  --dither-opacity: 0.26;
+  --dither-opacity: 0.17;
   --stage-opacity: 0.5;
+  --ambient-opacity: 0.06;
   }
 }
 
@@ -65,9 +71,6 @@ body {
 }
 
 html {
-  /* Each chapter is a full screen: scrolling glides onto the next chapter's start.
-     Chapters taller than the screen still scroll freely inside. */
-  scroll-snap-type: y mandatory;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -137,11 +140,14 @@ html.theme-transitioning,
   to { --theme-reveal-radius: var(--theme-reveal-end, 150vmax); }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* In-page links (skip link, "Begin the story", the chapter rail) glide rather than jump. */
+@media (prefers-reduced-motion: no-preference) {
   html {
-    scroll-snap-type: none;
+    scroll-behavior: smooth;
   }
+}
 
+@media (prefers-reduced-motion: reduce) {
   ::view-transition-new(root) {
     animation: none;
     mask-image: none;
@@ -172,27 +178,41 @@ html.theme-transitioning,
 .story-body {
   display: grid;
   grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 5rem);
+  column-gap: clamp(2rem, 5vw, 5rem);
 }
 
 .story-text {
+  /* Its own layer, so the ambient field can sit behind the text and above the page. */
+  position: relative;
+  z-index: 0;
   min-width: 0;
+}
+
+.ambient-dither {
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  image-rendering: pixelated;
+  opacity: var(--ambient-opacity);
+  pointer-events: none;
 }
 
 .story-stage {
   position: relative;
+  /* Reach under the footer too, so the stage stays pinned until the footer slides over it. */
+  grid-row: 1 / span 2;
+  grid-column: 2;
   /* Bleed to the right edge of the viewport. */
   margin-right: calc(-1 * (max(0px, (100vw - 72rem - var(--page-gutter) * 2) / 2) + var(--page-gutter)));
 }
 
 .story-stage__frame {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  top: var(--masthead-height);
+  height: calc(100svh - var(--masthead-height));
   overflow: hidden;
-  /* Dragging a finger here steers the lens instead of scrolling. */
-  touch-action: none;
+  /* Vertical swipes still scroll the page; sideways drags and taps steer the lens. */
+  touch-action: pan-y;
   user-select: none;
 }
 
@@ -215,6 +235,17 @@ html.theme-transitioning,
   color: var(--ink);
   font-size: 0.8rem;
   letter-spacing: -0.02em;
+}
+
+.story-stage__caption[data-preview] {
+  color: var(--muted);
+}
+
+/* With a mouse, the lens is the cursor. */
+@media (hover: hover) and (pointer: fine) {
+  .story-stage__frame {
+    cursor: none;
+  }
 }
 
 .story-stage__rail {
@@ -299,9 +330,12 @@ strong[data-focus] {
   position: relative;
 }
 
-/* Chapters arrive as they scroll in, alongside the stage's change of scene.
+/* Chapters and the footer arrive as they scroll in, alongside the stage's change of scene.
    Only active once the script has set data-reveal, so content never hides without JS. */
-.story-section > *,
+.story-section > * {
+  transition: opacity 600ms var(--ease-out);
+}
+
 .story-footer > * {
   transition:
     opacity 700ms var(--ease-out),
@@ -313,7 +347,10 @@ strong[data-focus] {
   transition-delay: 140ms;
 }
 
-:root[data-reveal] .story-section:not([data-revealed]) > *,
+:root[data-reveal] .story-section:not([data-revealed]) > * {
+  opacity: 0;
+}
+
 :root[data-reveal] .story-footer:not([data-revealed]) > :not(.horizon) {
   opacity: 0;
   translate: 0 14px;
@@ -325,7 +362,6 @@ strong[data-focus] {
     transition: opacity 300ms linear;
   }
 
-  :root[data-reveal] .story-section:not([data-revealed]) > *,
   :root[data-reveal] .story-footer:not([data-revealed]) > :not(.horizon) {
     translate: none;
   }
@@ -336,7 +372,6 @@ strong[data-focus] {
   min-height: 100vh;
   min-height: 100svh;
   margin-inline: auto;
-  padding-top: calc(clamp(2rem, 5vw, 4rem) + env(safe-area-inset-top, 0px));
   padding-right: calc(var(--page-gutter) + env(safe-area-inset-right, 0px));
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   padding-left: calc(var(--page-gutter) + env(safe-area-inset-left, 0px));
@@ -347,16 +382,22 @@ strong[data-focus] {
   scroll-margin-top: 2rem;
 }
 
+/* Only the story moves: the masthead, the stage and each chapter's heading stay put. */
 .masthead {
-  /* Snap the opening screen to the very top of the page. */
-  scroll-margin-top: calc(clamp(2rem, 5vw, 4rem) + env(safe-area-inset-top, 0px));
-  scroll-snap-align: start;
+  position: sticky;
+  z-index: 5;
+  top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 1.5rem;
+  height: var(--masthead-height);
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid var(--line);
+  background: var(--background);
+  /* Extend the background to the viewport edges, over the full-bleed stage and horizon. */
+  box-shadow: 0 0 0 100vmax var(--background);
+  clip-path: inset(0 -100vmax);
 }
 
 .masthead__identity {
@@ -483,8 +524,8 @@ strong[data-focus] {
   display: grid;
   align-content: center;
   gap: 2.5rem;
-  min-height: calc(100svh - 8.5rem);
-  scroll-margin-top: 2rem;
+  min-height: calc(100svh - var(--masthead-height));
+  scroll-margin-top: var(--masthead-height);
   margin: 0;
   padding-bottom: 5rem;
 }
@@ -559,7 +600,7 @@ strong[data-focus] {
   max-width: 54ch;
   margin: 1.5rem 0 0;
   color: var(--body);
-  font-size: 0.95rem;
+  font-size: 1rem;
   letter-spacing: -0.025em;
   line-height: 1.8;
   text-wrap: pretty;
@@ -572,22 +613,72 @@ strong[data-focus] {
   font-size: clamp(1.3rem, 2vw, 1.6rem);
   letter-spacing: -0.05em;
   line-height: 1.5;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .masthead__identity strong {
+    transition: translate 240ms var(--ease-out);
+  }
+
+  .masthead__identity:is(:hover, :focus-visible) strong {
+    translate: 0 -2px;
+  }
+
+  .title-period {
+    position: relative;
+    animation: period-ink 580ms both;
+  }
+
+  .title-period::before {
+    content: "";
+    position: absolute;
+    bottom: 0.21em;
+    left: 50%;
+    width: 0.055em;
+    height: 0.055em;
+    animation: period-pixels 580ms var(--ease-out) both;
+  }
+}
+
+@keyframes period-ink {
+  0%, 55% { color: transparent; }
+  100% { color: var(--muted); }
+}
+
+@keyframes period-pixels {
+  from {
+    opacity: 0;
+    box-shadow: -0.19em -0.22em var(--muted), 0.24em -0.08em var(--muted),
+      -0.12em 0.13em var(--muted), 0.12em 0.18em var(--muted);
+  }
+  40%, 70% { opacity: 1; }
+  to {
+    opacity: 0;
+    box-shadow: -0.05em -0.05em var(--muted), 0 -0.05em var(--muted),
+      -0.05em 0 var(--muted), 0 0 var(--muted);
+  }
+}
+
+/* Chapters start at the top, so a chapter's heading is already pinned when the chapter lands. */
 .story-section {
   display: grid;
-  align-content: center;
+  align-content: start;
   gap: 2rem;
-  min-height: 100svh;
-  padding: clamp(3rem, 5vw, 4.5rem) 0;
+  min-height: calc(100svh - var(--masthead-height));
+  padding: 0 0 clamp(3rem, 5vw, 4.5rem);
   border-top: 1px solid var(--line);
-  scroll-snap-align: start;
+  scroll-margin-top: var(--masthead-height);
 }
 
+/* Each chapter's heading stays pinned while its chapter is read. */
 .story-section h2 {
-  margin: 0;
-  scroll-margin-top: 2rem;
+  position: sticky;
+  z-index: 1;
+  top: var(--masthead-height);
+  margin-bottom: -1.25rem;
+  padding: clamp(2.5rem, 8svh, 5rem) 0 1.25rem;
+  background: var(--background);
   color: var(--ink);
   font-size: clamp(1.6rem, 2.6vw, 2.25rem);
   font-weight: 500;
@@ -598,7 +689,7 @@ strong[data-focus] {
 .story-section__body {
   max-width: 62ch;
   color: var(--body);
-  font-size: 0.98rem;
+  font-size: clamp(1rem, 1.3vw, 1.0625rem);
   letter-spacing: -0.025em;
   line-height: 1.9;
   text-wrap: pretty;
@@ -620,20 +711,27 @@ strong[data-focus] {
 }
 
 .story-section__body .story-section__closing {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
   padding-left: 1.5rem;
   border-left: 2px solid var(--link-line);
   color: var(--ink);
 }
 
 .story-footer {
+  z-index: 4;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  background: var(--background);
+  /* Cover the full-bleed stage edge to edge as it slides over. */
+  box-shadow: 0 0 0 100vmax var(--background);
+  clip-path: inset(0 -100vmax);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   /* Invitation up top; the sunrise takes the rest of the screen. */
   align-content: start;
   gap: 2rem;
-  min-height: calc(100svh - 3rem);
+  min-height: calc(100svh - var(--masthead-height) - 3rem);
   padding: clamp(5rem, 16svh, 9rem) 0 clamp(3rem, 6vw, 5rem);
 }
 
@@ -644,6 +742,15 @@ strong[data-focus] {
   letter-spacing: -0.065em;
   line-height: 1.45;
   text-wrap: balance;
+}
+
+.story-footer__invitation p {
+  max-width: 44ch;
+  margin: 0 0 1.75rem;
+  color: var(--body);
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  line-height: 1.8;
 }
 
 .contact-link {
@@ -670,8 +777,6 @@ strong[data-focus] {
 }
 
 .colophon {
-  /* The last screen lands on the very end of the page, which every browser settles on reliably. */
-  scroll-snap-align: end;
   display: flex;
   justify-content: flex-end;
   padding-top: 1rem;
@@ -724,34 +829,33 @@ strong[data-focus] {
 @media (max-width: 820px) {
   .story-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+  }
+
+  .story-footer {
+    grid-row: auto;
   }
 
   .story-stage {
     position: sticky;
     z-index: 2;
-    top: 0;
+    top: var(--masthead-height);
+    grid-row: auto;
+    grid-column: auto;
     order: -1;
     height: var(--stage-height);
     margin-inline: calc(-1 * var(--page-gutter));
-    background: var(--background);
-  }
-
-  /* Text softly disappears as it scrolls under the stage. */
-  .story-stage::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: 1.5rem;
-    background: linear-gradient(var(--background), transparent);
+    /* Reserve the opening height so the text and anchor targets never jump. */
     pointer-events: none;
   }
 
   .story-stage__frame {
     position: relative;
-    height: 100%;
+    top: 0;
+    height: max(var(--reading-height), calc(100% - var(--collapse, 0px)));
+    pointer-events: auto;
+    background: var(--background);
+    /* Cover the seam above the sticky heading, within its blank top padding. */
+    box-shadow: 0 0.75rem 0 var(--background);
   }
 
   .story-stage__caption {
@@ -759,57 +863,58 @@ strong[data-focus] {
     left: var(--page-gutter);
   }
 
-  /* The stacked stage has no room to spare: no chapter rail. */
   .story-stage__rail {
-    display: none;
-  }
-
-  .story-stage__rail button {
-    min-width: 2.4rem;
+    bottom: 0.25rem;
+    left: calc(var(--page-gutter) - 0.85rem);
   }
 
   .story-header {
-    min-height: calc(100svh - var(--stage-height) - 6rem);
+    scroll-margin-top: calc(var(--masthead-height) + var(--stage-height));
+    min-height: calc(100svh - var(--masthead-height) - var(--stage-height));
     align-content: start;
     gap: 1.75rem;
     padding: 2rem 0 5rem;
   }
 
   .story-section {
-    min-height: calc(100svh - var(--stage-height));
-    align-content: start;
+    min-height: calc(100svh - var(--masthead-height) - var(--reading-height));
     gap: 1.5rem;
-    padding: 2.25rem 0 3rem;
-    scroll-margin-top: var(--stage-height);
+    padding-bottom: 3rem;
+    scroll-margin-top: calc(var(--masthead-height) + var(--reading-height));
+  }
+
+  .story-section h2 {
+    top: calc(var(--masthead-height) + var(--reading-height));
+    padding-top: 1.75rem;
   }
 }
 
 @media (max-width: 640px) {
-  .story-shell {
-    padding-top: calc(1.5rem + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  :root {
+    --masthead-height: calc(4rem + env(safe-area-inset-top, 0px));
   }
 
-  .masthead {
-    scroll-margin-top: calc(1.5rem + env(safe-area-inset-top, 0px));
-    align-items: flex-start;
-  }
-
+  /* Phones keep the masthead to a single line: name and actions. */
   .masthead__identity span {
-    max-width: 23ch;
+    display: none;
   }
 
   .masthead__actions {
     gap: 0.5rem;
   }
 
+  .story-header {
+    padding-top: 1.5rem;
+    gap: 1.25rem;
+  }
+
   .story-header h1 {
-    margin-top: 0.8rem;
+    margin-top: 0.4rem;
     font-size: clamp(3rem, 12vw, 4.75rem);
   }
 
-  .story-header__intro p {
-    font-size: 0.9rem;
+  .story-header__intro p + p {
+    margin-top: 1rem;
   }
 
   /* No spare room at the bottom of the opening screen: keep the cue in the flow. */
@@ -823,7 +928,7 @@ strong[data-focus] {
   }
 
   .story-section__body {
-    font-size: 0.94rem;
+    font-size: 1rem;
     line-height: 1.85;
   }
 

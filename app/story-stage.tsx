@@ -19,21 +19,25 @@ const LENS_RADIUS = 92;
 const CHAPTER_SELECTOR = ".story-text > .story-header, .story-text > .story-section";
 
 const CHAPTERS = [
-  { title: "Behind the screen", cell: 12 },
-  { title: "Two beginnings", cell: 10 },
-  { title: "The whole lifecycle", cell: 8 },
-  { title: "Live systems", cell: 6 },
-  { title: "What lies underneath", cell: 4 },
+  { chapter: "My Story", title: "Behind the screen", cell: 12 },
+  { chapter: "Beginning", title: "Two beginnings", cell: 10 },
+  { chapter: "Ownership", title: "The whole lifecycle", cell: 8 },
+  { chapter: "Production", title: "Live systems", cell: 6 },
+  { chapter: "Now", title: "What lies underneath", cell: 4 },
 ];
 
 const scaledCell = (cell: number, scale: number) => Math.max(BASE, Math.round((cell * scale) / BASE) * BASE);
 
-type Lens = { x: number; y: number; r: number; target: number; touchUntil: number };
+type Lens = { x: number; y: number; r: number; steerUntil: number };
 
 export function StoryStage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [active, setActive] = useState(0);
+  // A rail button under the pointer previews its chapter's title in the caption.
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
+  const preview = hovered ?? focused;
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -63,12 +67,12 @@ export function StoryStage() {
       const caption = stage.querySelector(".story-stage__caption")?.getBoundingClientRect();
       const rail = stage.querySelector(".story-stage__rail")?.getBoundingClientRect();
       insetTop = caption ? caption.bottom - box.top + 8 : 0;
-      // The rail is hidden on small screens; keep only a small margin then.
-      insetBottom = rail?.height ? box.bottom - rail.top + 4 : 12;
+      insetBottom = rail ? box.bottom - rail.top + 4 : 0;
       // Small stages use proportionally smaller dots, so resolution reads the same everywhere.
       scale = Math.min(Math.max(Math.min(width, height) / 600, 0.5), 1);
       cols = Math.max(1, Math.ceil(width / BASE));
       rows = Math.max(1, Math.ceil(height / BASE));
+      if (canvas.width === cols && canvas.height === rows && image) return;
       canvas.width = cols;
       canvas.height = rows;
       canvas.style.width = `${cols * BASE}px`;
@@ -82,18 +86,26 @@ export function StoryStage() {
     let shownPosition = 0;
     const progress = new Float32Array(chapters.length);
     let activeIndex = -1;
-
+    const firstHeading = chapters[1]?.querySelector("h2");
     const measure = () => {
       const vh = window.innerHeight;
       const stageBox = stage.getBoundingClientRect();
       // On phones the stage sits on top, so the reading line is in the space below it.
       const stacked = stageBox.width > window.innerWidth * 0.8;
       const line = stacked ? stageBox.bottom + (vh - stageBox.bottom) * 0.35 : vh * 0.5;
+      // Wait until the outgoing text has passed behind its sticky heading.
+      // Ease between whole scenes so pausing here never leaves two drawings overlaid.
+      const mobileBoundary = stacked ? stageBox.bottom + (firstHeading?.offsetHeight ?? 0) : 0;
       let next = 0;
       chapters.forEach((el, i) => {
         const box = el.getBoundingClientRect();
         progress[i] = Math.min(Math.max((line - box.top) / box.height, 0), 1);
-        if (i > 0) next += smoothstep(line + vh * 0.14, line - vh * 0.14, box.top);
+        if (i === 0) return;
+        if (stacked) {
+          if (box.top <= mobileBoundary) next = i;
+        } else {
+          next += smoothstep(line + vh * 0.14, line - vh * 0.14, box.top);
+        }
       });
       position = next;
       const index = Math.round(next);
@@ -120,36 +132,48 @@ export function StoryStage() {
       el.addEventListener("blur", onFocusOut);
     }
 
-    // The lens follows the mouse, or a finger dragged across the stage; after a
-    // touch it lingers a moment. Until the reader tries it, it drifts over the
-    // opening scene as a hint.
-    const lens: Lens = { x: 0, y: 0, r: 0, target: 0, touchUntil: 0 };
-    let touched = false;
+    // The lens keeps its own clock so it can drift after the scene settles.
+    let phase = 0;
+    const lens: Lens = { x: 0, y: 0, r: 0, steerUntil: 0 };
+    let steering = false;
+    let targetX = 0;
+    let targetY = 0;
     const placeLens = (event: PointerEvent) => {
       const box = canvas.getBoundingClientRect();
-      lens.x = event.clientX - box.left;
-      lens.y = event.clientY - box.top;
+      targetX = event.clientX - box.left;
+      targetY = event.clientY - box.top;
+      if (lens.r < 2 || event.pointerType === "touch") {
+        lens.x = targetX;
+        lens.y = targetY;
+      }
     };
     const onPointerMove = (event: PointerEvent) => {
       // A finger only steers the lens while it is down.
       if (event.pointerType === "touch" && !event.buttons) return;
-      touched = true;
+      // Step aside over the chapter rail, so its numbers stay readable.
+      if ((event.target as Element).closest(".story-stage__rail")) {
+        steering = false;
+        return;
+      }
+      steering = true;
       placeLens(event);
-      lens.target = event.pointerType === "touch" ? LENS_RADIUS * 0.85 : LENS_RADIUS;
-      lens.touchUntil = 0;
+      lens.steerUntil = event.pointerType === "touch" ? 0 : performance.now() + 1200;
     };
     const onPointerLeave = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") lens.target = 0;
+      if (event.pointerType === "touch") return;
+      steering = false;
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== "touch") return;
-      touched = true;
+      if (event.pointerType !== "touch" || (event.target as Element).closest(".story-stage__rail")) return;
+      steering = true;
       placeLens(event);
-      lens.target = LENS_RADIUS * 0.85;
-      lens.touchUntil = 0;
+      lens.steerUntil = 0;
     };
     const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerType === "touch") lens.touchUntil = performance.now() + 1200;
+      if (event.pointerType === "touch") {
+        steering = false;
+        wake();
+      }
     };
     stage.addEventListener("pointermove", onPointerMove);
     stage.addEventListener("pointerleave", onPointerLeave);
@@ -160,19 +184,20 @@ export function StoryStage() {
     const value = (scene: number, x: number, y: number, s: number, t: number) =>
       SCENES[scene](x, y, s, t, progress[scene], focus);
 
-    const render = (t: number) => {
+    const render = (t: number, dt = 0) => {
       if (!image) return;
       pixels.fill(0);
       const from = Math.min(Math.floor(shownPosition), SCENES.length - 1);
       const to = Math.min(from + 1, SCENES.length - 1);
       const blend = shownPosition - from;
-      // Resolution steps up as the next chapter takes over.
-      const cell = scaledCell(blend < 0.5 ? CHAPTERS[from].cell : CHAPTERS[to].cell, scale);
-      const block = cell / BASE;
       const usable = height - insetTop - insetBottom;
-      const s = Math.min(width, usable) * 0.42;
+      // A short, wide stage (stacked above the text) is mostly empty sideways: let the art use
+      // the full height and run gently under the caption and rail instead of shrinking to fit.
+      const wide = smoothstep(1.15, 1.65, width / height);
+      const s = Math.min(width, usable) * 0.42 * (1 - wide) + Math.min(width, height) * 0.52 * wide;
+      const edge = 40 - 26 * wide;
       const cx = width / 2;
-      const cy = insetTop + usable / 2;
+      const cy = height / 2 + (insetTop - insetBottom) * (1 - wide) / 2;
 
       const sample = (x: number, y: number) => {
         let v = 0;
@@ -183,23 +208,51 @@ export function StoryStage() {
 
       // Soft edges so the stage melts into the page.
       const fade = (px: number, py: number) =>
-        smoothstep(insetTop, insetTop + 40, py) *
-        smoothstep(height - insetBottom, height - insetBottom - 40, py) *
+        smoothstep(insetTop, insetTop + edge, py) *
+        smoothstep(height - insetBottom, height - insetBottom - edge, py) *
         smoothstep(0, 40, px) *
         smoothstep(width, width - 24, px);
 
-      setLineWidth(Math.max(3.5, cell * 0.7));
-      for (let by = 0; by * block < rows; by++) {
-        const py = (by + 0.5) * cell;
-        for (let bx = 0; bx * block < cols; bx++) {
-          const px = (bx + 0.5) * cell;
-          const v = sample(px - cx, py - cy) * fade(px, py);
-          if (v <= BAYER[(by & 7) * 8 + (bx & 7)]) continue;
-          for (let yy = by * block; yy < Math.min(rows, (by + 1) * block); yy++) {
-            pixels.fill(ink, yy * cols + bx * block, yy * cols + Math.min(cols, (bx + 1) * block));
+      // Let each scene dissolve on its own grid so dots never jump size mid-transition.
+      const faintInk = (ink & 0xffffff) | (145 << 24);
+      const drawScene = (scene: number, weight: number) => {
+        if (weight <= 0.001) return;
+        const cell = scaledCell(CHAPTERS[scene].cell, scale);
+        const block = cell / BASE;
+        const sharpness = smoothstep(0.15, 0.85, progress[scene]);
+        setLineWidth(Math.max(3.5, cell * (0.75 - 0.12 * sharpness)));
+        for (let by = 0; by * block < rows; by++) {
+          const py = (by + 0.5) * cell;
+          for (let bx = 0; bx * block < cols; bx++) {
+            const px = (bx + 0.5) * cell;
+            const density = value(scene, px - cx, py - cy, s, t);
+            const v = (density + (density - 0.2) * sharpness * 0.18) * fade(px, py) * weight;
+            if (v <= BAYER[(by & 7) * 8 + (bx & 7)]) continue;
+            const color = v < 0.18 ? faintInk : ink;
+            for (let yy = by * block; yy < Math.min(rows, (by + 1) * block); yy++) {
+              pixels.fill(color, yy * cols + bx * block, yy * cols + Math.min(cols, (bx + 1) * block));
+            }
           }
         }
-      }
+      };
+      drawScene(from, 1 - blend);
+      drawScene(to, blend);
+
+      // Keep the whole lens inside the artwork, including during mobile resizing.
+      const limit = Math.max(0, Math.min(width, usable) / 2 - 4);
+      const radius = Math.min(limit, LENS_RADIUS * (steering ? 1 : 0.8), usable * 0.33);
+      const instant = reducedMotion.matches || !lens.r;
+      const follow = instant ? 1 : 1 - Math.exp(-dt / (steering ? 56 : 480));
+      lens.r = Math.min(limit, lens.r + (radius - lens.r) * follow);
+      const pad = lens.r + 3;
+      const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+      const middle = insetTop + usable / 2;
+      const spanX = Math.min(s * 0.62, cx - pad);
+      const spanY = Math.min(s * 0.55, usable / 2 - pad);
+      const restX = cx + spanX * Math.cos(phase);
+      const restY = middle + spanY * Math.sin(phase);
+      lens.x = clamp(lens.x + ((steering ? targetX : restX) - lens.x) * follow, pad, width - pad);
+      lens.y = clamp(lens.y + ((steering ? targetY : restY) - lens.y) * follow, insetTop + pad, height - insetBottom - pad);
 
       // The lens: full resolution, and what lies underneath.
       if (lens.r > 2) {
@@ -222,7 +275,9 @@ export function StoryStage() {
             } else {
               const lx = px - cx;
               const ly = py - cy;
-              const beneath = from === 0 && blend < 0.5 ? network(lx, ly, t) : grid(lx, ly) * 0.35;
+              const beneath = from === 0
+                ? network(lx, ly, t) * (1 - blend) + grid(lx, ly) * 0.35 * blend
+                : grid(lx, ly) * 0.35;
               v = Math.max(sample(lx, ly), beneath) * fade(px, py);
             }
             pixels[y * cols + x] = v > BAYER[(y & 7) * 8 + (x & 7)] ? ink : 0;
@@ -232,8 +287,29 @@ export function StoryStage() {
       ctx.putImageData(image, 0, 0);
     };
 
-    const startTime = performance.now();
-    const now = () => (reducedMotion.matches ? 0 : (performance.now() - startTime) / 1000);
+    let sceneTime = 0;
+    let lastInput = performance.now();
+    let dirty = true;
+    const wake = () => {
+      dirty = true;
+      lastInput = performance.now();
+    };
+    const onScroll = () => {
+      const collapse = Math.min(window.innerHeight, Math.max(0, window.scrollY * 0.4));
+      stage.style.setProperty("--collapse", collapse + "px");
+      wake();
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    reducedMotion.addEventListener("change", wake);
+    stage.addEventListener("pointermove", wake);
+    stage.addEventListener("pointerdown", wake);
+    stage.addEventListener("pointerleave", wake);
+    for (const el of focusables) {
+      el.addEventListener("pointerenter", wake);
+      el.addEventListener("pointerleave", wake);
+    }
     let frame = 0;
     let last = -Infinity;
     let visible = true;
@@ -241,28 +317,26 @@ export function StoryStage() {
     const loop = (time: number) => {
       frame = requestAnimationFrame(loop);
       if (!visible || time - last < FRAME_MS) return;
+      const idle = time - lastInput;
+      if (reducedMotion.matches && !dirty && idle > 2400 && shownPosition === position) return;
+      dirty = false;
+      const dt = Math.min(80, time - last);
       last = time;
       measure();
-      const ease = reducedMotion.matches ? 1 : 0.14;
+      const still = reducedMotion.matches;
+      const activity = 1 - smoothstep(600, 2300, idle);
+      sceneTime = still ? 0 : sceneTime + dt * 0.00075 * activity;
+      const ease = still ? 1 : 1 - Math.exp(-dt * (0.005 + Math.abs(position - shownPosition) * 0.006));
       shownPosition += (position - shownPosition) * ease;
       if (Math.abs(position - shownPosition) < 0.002) shownPosition = position;
       for (let i = 0; i < focus.length; i++) focus[i] += (focusTarget[i] - focus[i]) * 0.15;
 
-      if (lens.touchUntil && time > lens.touchUntil) {
-        lens.target = 0;
-        lens.touchUntil = 0;
+      if (lens.steerUntil && time > lens.steerUntil) {
+        steering = false;
+        lens.steerUntil = 0;
       }
-      // Hint: until the reader moves the lens, it drifts across the opening scene.
-      if (!touched && !reducedMotion.matches && shownPosition < 0.5) {
-        const t = now();
-        lens.x = width / 2 + Math.sin(t * 0.5) * width * 0.22;
-        lens.y = height / 2 + Math.sin(t * 0.37 + 1) * height * 0.14;
-        lens.target = LENS_RADIUS * 0.8;
-      } else if (!touched) {
-        lens.target = 0;
-      }
-      lens.r += (lens.target - lens.r) * 0.2;
-      render(now());
+      if (!still && !steering) phase += dt * 0.00036;
+      render(sceneTime, dt);
     };
 
     // Text arrives with its chapter (the stylesheet fades it in).
@@ -285,11 +359,17 @@ export function StoryStage() {
     });
     onScreen.observe(stage);
 
-    const sizeObserver = new ResizeObserver(() => resize());
+    // Resizing clears the canvas. Repaint before the browser presents this
+    // frame, even when the animation loop is throttled during a scroll.
+    const sizeObserver = new ResizeObserver(() => {
+      resize();
+      render(sceneTime);
+      wake();
+    });
     sizeObserver.observe(stage);
     const theme = new MutationObserver(() => {
       ink = readInk(ctx);
-      render(now());
+      render(sceneTime);
     });
     theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
 
@@ -302,6 +382,12 @@ export function StoryStage() {
 
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      reducedMotion.removeEventListener("change", wake);
+      stage.removeEventListener("pointermove", wake);
+      stage.removeEventListener("pointerdown", wake);
+      stage.removeEventListener("pointerleave", wake);
       arrivals.disconnect();
       onScreen.disconnect();
       sizeObserver.disconnect();
@@ -312,6 +398,8 @@ export function StoryStage() {
       stage.removeEventListener("pointerup", onPointerUp);
       stage.removeEventListener("pointercancel", onPointerUp);
       for (const el of focusables) {
+        el.removeEventListener("pointerenter", wake);
+        el.removeEventListener("pointerleave", wake);
         el.removeEventListener("pointerenter", onFocusIn);
         el.removeEventListener("pointerleave", onFocusOut);
         el.removeEventListener("focus", onFocusIn);
@@ -322,15 +410,15 @@ export function StoryStage() {
 
   const goTo = (index: number) => {
     const target = document.querySelectorAll(CHAPTER_SELECTOR)[index];
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    target?.scrollIntoView({ behavior: "auto", block: "start" });
   };
 
   return (
     <aside className="story-stage" aria-label="Story illustration">
       <div className="story-stage__frame" ref={stageRef}>
         <canvas className="story-stage__canvas" ref={canvasRef} aria-hidden="true" />
-        <p className="story-stage__caption" aria-live="polite">
-          {CHAPTERS[active].title}
+        <p className="story-stage__caption" data-preview={preview !== null ? "" : undefined}>
+          {preview === null ? CHAPTERS[active].title : CHAPTERS[preview].chapter}
         </p>
         <nav className="story-stage__rail" aria-label="Chapters">
           {CHAPTERS.map((c, i) => (
@@ -338,8 +426,12 @@ export function StoryStage() {
               key={c.title}
               type="button"
               aria-current={i === active ? "step" : undefined}
-              aria-label={`Go to ${c.title}`}
+              aria-label={`Go to ${c.chapter}`}
               onClick={() => goTo(i)}
+              onPointerEnter={(e) => { if (e.pointerType !== "touch") setHovered(i); }}
+              onPointerLeave={() => setHovered(null)}
+              onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setFocused(i); }}
+              onBlur={() => setFocused(null)}
             >
               {String(i).padStart(2, "0")}
             </button>

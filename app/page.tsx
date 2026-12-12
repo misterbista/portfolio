@@ -3,6 +3,8 @@ import { siteConfig } from "./site-config";
 import { ThemeToggle } from "./theme-toggle";
 import { StoryStage } from "./story-stage";
 import { Horizon } from "./horizon";
+import { ChapterSnap } from "./chapter-snap";
+import { AmbientDither } from "./ambient-dither";
 
 const profileJsonLd = {
   "@context": "https://schema.org",
@@ -47,6 +49,7 @@ const profileJsonLd = {
 export default function Home() {
   return (
     <main className="story-shell">
+      <ChapterSnap />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -78,6 +81,7 @@ export default function Home() {
 
         <div className="story-body">
           <div className="story-text">
+            <AmbientDither />
             <header className="story-header" id="story-content">
               <h1>My Story<span className="title-period">.</span></h1>
               <div className="story-header__intro">
@@ -85,10 +89,9 @@ export default function Home() {
                   Curiosity brought me to software. Ownership keeps me here.
                 </p>
                 <p>
-                  I got into software because I wanted to understand what was
-                  happening behind the screen—not only how an interface worked, but
-                  how the services, data, and decisions behind it came together as a
-                  real system.
+                  I’ve always wanted to understand what happens behind the screen.
+                  That curiosity took me from writing my first APIs to owning
+                  systems people depend on.
                 </p>
               </div>
               <a className="scroll-cue" href="#chapter-beginning">
@@ -101,21 +104,20 @@ export default function Home() {
               <h2 id="beginning">Beginning</h2>
               <div className="story-section__body">
                 <p>
-                  My first professional glimpse of that world came at{" "}
-                  <strong data-focus="0">Citytech Global</strong>. As a Backend Developer Intern,
-                  I worked with Java and Micronaut to build REST APIs. It was my
-                  introduction to backend engineering in a professional
-                  environment, and it made the systems I had been curious about
-                  feel tangible.
+                  At <strong data-focus="0">Citytech Global</strong>, I built REST APIs
+                  with Java and Micronaut as a backend intern. For the first time, I could
+                  follow a request from the screen into code I could read, run, and
+                  change.
                 </p>
                 <p>
-                  At around the same time, I co-founded{" "}
-                  <strong data-focus="1">Autovity Tech</strong>. Suddenly, software was not just
-                  a technical exercise. I was thinking about product strategy,
-                  system design, development, and the business problem underneath
-                  all of it. That experience gave me an idea I still carry: good
-                  engineering starts with understanding what actually needs to be
-                  solved.
+                  Around the same time, I co-founded <strong data-focus="1">Autovity
+                  Tech</strong>. Nobody hands a founder a ticket. Before I could design a
+                  system, I had to figure out which problem was worth solving for the
+                  business.
+                </p>
+                <p className="story-section__closing">
+                  I was learning how to build software and how to decide what to build at
+                  the same time.
                 </p>
               </div>
             </section>
@@ -124,16 +126,23 @@ export default function Home() {
               <h2 id="ownership">Ownership</h2>
               <div className="story-section__body">
                 <p>
-                  <strong data-focus="0">Waterflow Technology</strong> gave me the opportunity to
-                  put that idea into practice on enterprise applications. I
-                  worked across ASP.NET Core, React, Next.js, and SQL databases,
-                  but my role quickly grew beyond implementing features.
+                  At <strong data-focus="0">Waterflow Technology</strong>, I started out
+                  building features for enterprise applications with ASP.NET Core, React,
+                  Next.js, and SQL.
                 </p>
                 <p>
-                  I became involved in architecture, requirements, testing,
-                  deployment, maintenance, stakeholder communication, and project
-                  management. I started seeing software as a complete lifecycle
-                  rather than a collection of tickets and code changes.
+                  Then I started talking to stakeholders about requirements, helping shape
+                  the architecture, testing releases, and maintaining what we shipped.
+                  Each of those used to look like someone else’s job.
+                </p>
+                <p>
+                  Once I was on both sides of a release, I could see how a decision made
+                  in a planning meeting might make a feature hard to test or change months
+                  later.
+                </p>
+                <p className="story-section__closing">
+                  What I learned maintaining one feature shaped the questions I asked
+                  before building the next.
                 </p>
               </div>
             </section>
@@ -142,21 +151,23 @@ export default function Home() {
               <h2 id="production">Production</h2>
               <div className="story-section__body">
                 <p>
-                  Later, as a Product Engineer at <strong data-focus="0">ITsutra</strong>, I moved
-                  closer to the realities of running enterprise software in
-                  production. Working with .NET, Azure, and Dynamics 365, I
-                  improved performance through caching and database optimization,
-                  introduced centralized logging and monitoring, built secure
-                  integrations with JWT and MSAL, and diagnosed issues that only
-                  reveal themselves in real systems.
+                  As a Product Engineer at <strong data-focus="0">ITsutra</strong>, I
+                  worked on enterprise software built with .NET, Azure, and Dynamics 365.
+                  Some of the hardest problems only appeared under production load.
                 </p>
                 <p>
-                  That role also changed how I thought about engineering teams.
-                  Through mentoring junior developers and conducting code
-                  reviews, the question was no longer only whether my own code
-                  worked. I began thinking about how the whole team could make
-                  better decisions and build software that was easier to
-                  understand and maintain.
+                  How do you investigate a slowdown you can’t reproduce locally? I
+                  introduced centralized logging and monitoring so we could see what was
+                  happening across services. I also tuned database queries and added
+                  caching to speed up requests.
+                </p>
+                <p>
+                  I mentored junior developers and reviewed their code. That gave me a
+                  chance to bring what I’d learned in production back to the team.
+                </p>
+                <p className="story-section__closing">
+                  One question I like to ask about a change is how we’ll know if it’s
+                  working once it ships.
                 </p>
               </div>
             </section>
@@ -165,76 +176,64 @@ export default function Home() {
               <h2 id="now">Now</h2>
               <div className="story-section__body">
                 <p>
-                  Today, I work as a Full Stack Developer at{" "}
-                  <strong data-focus="0">Tekkon Nepal</strong>, partnering with Plancare Australia
-                  on enterprise healthcare management systems. The stack includes
-                  C#, ASP.NET Core, React, Angular, and Microsoft SQL Server, but
-                  the technology list is not the part that keeps the work
-                  interesting.
+                  Today, I’m a Full Stack Developer at <strong data-focus="0">Tekkon
+                  Nepal</strong>. I work with Plancare Australia on software for managing
+                  healthcare services.
                 </p>
                 <p>
-                  What interests me is everything underneath it: designing
-                  scalable APIs, making complex business workflows understandable,
-                  running background work reliably, improving database
-                  performance, troubleshooting production behaviour, and
-                  translating conversations with international stakeholders into
-                  solutions people can depend on.
+                  Part of my job is talking with stakeholders about how their teams work.
+                  I translate those conversations into workflows, APIs, and background
+                  jobs using C#, ASP.NET Core, React, Angular, and SQL Server.
                 </p>
                 <p>
-                  Over time, I have realised that the problems I enjoy most rarely
-                  end with “write another endpoint.” I want to know why something
-                  is slow, why it behaves differently under load, which query is
-                  doing too much work, where a background process can fail, and
-                  how a growing application can remain clear to the people
-                  responsible for it.
-                </p>
-                <p>
-                  My career has followed that curiosity. I began by learning how
-                  to build software, then learned how to build complete
-                  applications, and eventually started thinking more deeply about
-                  architecture, performance, reliability, production, and the
-                  teams behind those systems.
+                  The problems I enjoy most rarely end with “write another endpoint.” When
+                  a screen is slow, I want to follow the request all the way down to the
+                  database. Which query is doing too much work? What changes when more
+                  people use the system at once?
                 </p>
                 <p className="story-section__closing">
-                  The direction I want to keep moving in is clear: toward taking
-                  ownership of complex systems from the first conversation about
-                  the business problem through design, development, optimization,
-                  and day-to-day operation in production.
+                  That’s still what draws me behind the screen. I want to understand the
+                  problem from the first conversation and stay with it long enough to see
+                  how the solution holds up.
                 </p>
               </div>
             </section>
           </div>
           <StoryStage />
+          <footer className="story-footer">
+            <Horizon />
+            <div className="story-footer__invitation">
+              <h2>Still curious.</h2>
+              <p>
+                If you’re working on something worth thinking through, I’d love
+                to hear about it.
+              </p>
+              <a className="contact-link" href={`mailto:${siteConfig.email}`}>
+                Let’s talk <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <address
+              className="story-footer__links"
+              aria-label="Social links"
+            >
+              <a
+                className="text-link"
+                href={siteConfig.links.linkedin}
+                rel="me noreferrer"
+              >
+                LinkedIn <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                className="text-link"
+                href={siteConfig.links.github}
+                rel="me noreferrer"
+              >
+                GitHub <span aria-hidden="true">↗</span>
+              </a>
+            </address>
+          </footer>
         </div>
 
-        <footer className="story-footer">
-          <Horizon />
-          <div className="story-footer__invitation">
-            <h2>Have a system problem<br />worth thinking through?</h2>
-            <a className="contact-link" href={`mailto:${siteConfig.email}`}>
-              Let’s talk <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-          <address
-            className="story-footer__links"
-            aria-label="Social links"
-          >
-            <a
-              className="text-link"
-              href={siteConfig.links.linkedin}
-              rel="me noreferrer"
-            >
-              LinkedIn <span aria-hidden="true">↗</span>
-            </a>
-            <a
-              className="text-link"
-              href={siteConfig.links.github}
-              rel="me noreferrer"
-            >
-              GitHub <span aria-hidden="true">↗</span>
-            </a>
-          </address>
-        </footer>
         <div className="colophon">
           <a className="text-link" href="#top">Back to top <span aria-hidden="true">↑</span></a>
         </div>
