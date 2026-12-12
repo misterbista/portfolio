@@ -285,8 +285,9 @@ export function StoryStage() {
       el.addEventListener("blur", onFocusOut);
     }
 
-    // The lens follows the pointer; a tap leaves it for a moment. Until the
-    // reader tries it, it drifts over the opening scene as a hint.
+    // The lens follows the mouse, or a finger dragged across the stage; after a
+    // touch it lingers a moment. Until the reader tries it, it drifts over the
+    // opening scene as a hint.
     const lens: Lens = { x: 0, y: 0, r: 0, target: 0, touchUntil: 0 };
     let touched = false;
     const placeLens = (event: PointerEvent) => {
@@ -295,10 +296,12 @@ export function StoryStage() {
       lens.y = event.clientY - box.top;
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      // A finger only steers the lens while it is down.
+      if (event.pointerType === "touch" && !event.buttons) return;
       touched = true;
       placeLens(event);
-      lens.target = LENS_RADIUS;
+      lens.target = event.pointerType === "touch" ? LENS_RADIUS * 0.85 : LENS_RADIUS;
+      lens.touchUntil = 0;
     };
     const onPointerLeave = (event: PointerEvent) => {
       if (event.pointerType !== "touch") lens.target = 0;
@@ -308,11 +311,16 @@ export function StoryStage() {
       touched = true;
       placeLens(event);
       lens.target = LENS_RADIUS * 0.85;
-      lens.touchUntil = performance.now() + 1600;
+      lens.touchUntil = 0;
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (event.pointerType === "touch") lens.touchUntil = performance.now() + 1200;
     };
     stage.addEventListener("pointermove", onPointerMove);
     stage.addEventListener("pointerleave", onPointerLeave);
     stage.addEventListener("pointerdown", onPointerDown);
+    stage.addEventListener("pointerup", onPointerUp);
+    stage.addEventListener("pointercancel", onPointerUp);
 
     const value = (scene: number, x: number, y: number, s: number, t: number) =>
       SCENES[scene](x, y, s, t, progress[scene], focus);
@@ -466,6 +474,8 @@ export function StoryStage() {
       stage.removeEventListener("pointermove", onPointerMove);
       stage.removeEventListener("pointerleave", onPointerLeave);
       stage.removeEventListener("pointerdown", onPointerDown);
+      stage.removeEventListener("pointerup", onPointerUp);
+      stage.removeEventListener("pointercancel", onPointerUp);
       for (const el of focusables) {
         el.removeEventListener("pointerenter", onFocusIn);
         el.removeEventListener("pointerleave", onFocusOut);

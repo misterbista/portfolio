@@ -191,7 +191,8 @@ html.theme-transitioning,
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  touch-action: pan-y;
+  /* Dragging a finger here steers the lens instead of scrolling. */
+  touch-action: none;
   user-select: none;
 }
 
