@@ -13,7 +13,11 @@ const MUTED = "#717171";
 const STAGE = { width: 560, height: 630 };
 
 // Light theme ink at the stage's opacity, as a grey level on white.
-const DOT = Math.round(255 - 0.42 * (255 - 0x17));
+const grey = (opacity: number) => Math.round(255 - opacity * (255 - 0x17));
+const DOT = grey(0.42);
+const FAINT = grey(0.42 * (145 / 255));
+// Keep the fine network legible when a social feed scales the card down.
+const DETAIL = grey(0.65);
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -38,32 +42,42 @@ const chunk = (type: string, data: Buffer) => {
  */
 function stageImage() {
   const { width, height } = STAGE;
-  const cell = 10;
-  const lens = { x: width * 0.66, y: height * 0.56, r: 104 };
-  const s = Math.min(width, height) * 0.42;
+  const cell = 12;
+  const s = Math.min(width, height) * 0.38;
+  // Freeze the orbit as the lens crosses the lower edge of the screen.
+  const phase = 0.72;
+  const lens = {
+    x: width / 2 + s * 0.62 * Math.cos(phase),
+    y: height / 2 + s * 0.55 * Math.sin(phase),
+    r: 92,
+  };
+  const focus = new Float32Array(2);
+  const scene = (x: number, y: number) => SCENES[0](x, y, s, 3.2, 0.5, focus);
   const fade = (px: number, py: number) =>
-    smoothstep(0, 60, py) * smoothstep(height, height - 60, py) * smoothstep(0, 40, px) * smoothstep(width, width - 24, px);
+    smoothstep(0, 60, py) * smoothstep(height, height - 60, py) * smoothstep(0, 40, px) * smoothstep(width - 40, width - 76, px);
 
   // One grey byte per pixel, each row prefixed by PNG filter type 0.
   const raw = Buffer.alloc((width + 1) * height, 255);
   for (let y = 0; y < height; y++) raw[y * (width + 1)] = 0;
 
-  setLineWidth(cell * 0.7);
+  setLineWidth(cell * 0.69);
   for (let by = 0; by * cell < height; by++) {
     for (let bx = 0; bx * cell < width; bx++) {
       const px = (bx + 0.5) * cell;
       const py = (by + 0.5) * cell;
-      const v = SCENES[0](px - width / 2, py - height / 2, s, 3.2, 0, new Float32Array(2)) * fade(px, py);
+      const density = scene(px - width / 2, py - height / 2);
+      const v = (density + (density - 0.2) * 0.09) * fade(px, py);
       if (v <= BAYER[(by & 7) * 8 + (bx & 7)]) continue;
       for (let y = by * cell; y < Math.min(height, (by + 1) * cell); y++) {
-        raw.fill(DOT, y * (width + 1) + 1 + bx * cell, y * (width + 1) + 1 + Math.min(width, (bx + 1) * cell));
+        raw.fill(v < 0.18 ? FAINT : DOT, y * (width + 1) + 1 + bx * cell, y * (width + 1) + 1 + Math.min(width, (bx + 1) * cell));
       }
     }
   }
 
   setLineWidth(2.4);
-  for (let y = Math.floor(lens.y - lens.r - 3); y < lens.y + lens.r + 3; y += 2) {
-    for (let x = Math.floor(lens.x - lens.r - 3); x < lens.x + lens.r + 3; x += 2) {
+  // Align both axes to the two-pixel grid so the dotted rim has integer indices.
+  for (let y = 2 * Math.floor((lens.y - lens.r - 3) / 2); y < lens.y + lens.r + 3; y += 2) {
+    for (let x = 2 * Math.floor((lens.x - lens.r - 3) / 2); x < lens.x + lens.r + 3; x += 2) {
       const d = Math.hypot(x + 1 - lens.x, y + 1 - lens.y);
       if (d > lens.r + 3) continue;
       const lx = x + 1 - width / 2;
@@ -71,9 +85,9 @@ function stageImage() {
       const v =
         d > lens.r - 1.5
           ? ((x + y) / 2) % 3 === 0 ? 1 : 0
-          : Math.max(SCENES[0](lx, ly, s, 3.2, 0, new Float32Array(2)), network(lx, ly, 3.2)) * fade(x, y);
+          : Math.max(scene(lx, ly), network(lx, ly, 3.2)) * fade(x, y);
       const on = v > BAYER[((y / 2) & 7) * 8 + ((x / 2) & 7)];
-      for (let yy = y; yy < y + 2; yy++) raw.fill(on ? DOT : 255, yy * (width + 1) + 1 + x, yy * (width + 1) + 1 + x + 2);
+      for (let yy = y; yy < y + 2; yy++) raw.fill(on ? DETAIL : 255, yy * (width + 1) + 1 + x, yy * (width + 1) + 1 + x + 2);
     }
   }
 
@@ -117,13 +131,13 @@ export default async function OpenGraphImage() {
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            padding: "64px 0 64px 80px",
+            padding: "72px 0 104px 80px",
             width: 1200 - STAGE.width,
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={{ fontSize: 26 }}>{siteConfig.name}</span>
-            <span style={{ color: MUTED, fontSize: 20 }}>
+            <span style={{ fontSize: 28, fontWeight: 500, letterSpacing: "-1px" }}>{siteConfig.name}</span>
+            <span style={{ color: MUTED, fontSize: 21, letterSpacing: "-0.4px" }}>
               {siteConfig.role} · {siteConfig.location}
             </span>
           </div>
@@ -131,7 +145,7 @@ export default async function OpenGraphImage() {
             <div style={{ display: "flex", fontSize: 104, fontWeight: 500, letterSpacing: "-9px", lineHeight: 1 }}>
               My Story<span style={{ color: MUTED }}>.</span>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", fontSize: 26, letterSpacing: "-1.5px", lineHeight: 1.5 }}>
+            <div style={{ display: "flex", flexDirection: "column", fontSize: 29, letterSpacing: "-1.45px", lineHeight: 1.5 }}>
               <span>Curiosity brought me to software.</span>
               <span>Ownership keeps me here.</span>
             </div>
