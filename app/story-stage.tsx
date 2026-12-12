@@ -76,7 +76,7 @@ export function StoryStage() {
       if (canvas.width === cols && canvas.height === rows && image) return;
       canvas.width = cols;
       canvas.height = rows;
-      canvas.style.width = `${cols * BASE}px`;
+      canvas.style.width = "100%";
       canvas.style.height = `${rows * BASE}px`;
       image = ctx.createImageData(cols, rows);
       pixels = new Uint32Array(image.data.buffer);

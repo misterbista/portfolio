@@ -70,7 +70,7 @@ export function Horizon() {
       Object.assign(canvas.style, {
         left: `${-box.left}px`,
         top: `${top - box.top}px`,
-        width: `${cols * CELL}px`,
+        width: `${width}px`,
         height: `${rows * CELL}px`,
       });
       image = ctx.createImageData(cols, rows);
