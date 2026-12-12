@@ -229,7 +229,8 @@ export function StoryStage() {
       const caption = stage.querySelector(".story-stage__caption")?.getBoundingClientRect();
       const rail = stage.querySelector(".story-stage__rail")?.getBoundingClientRect();
       insetTop = caption ? caption.bottom - box.top + 8 : 0;
-      insetBottom = rail ? box.bottom - rail.top + 4 : 0;
+      // The rail is hidden on small screens; keep only a small margin then.
+      insetBottom = rail?.height ? box.bottom - rail.top + 4 : 12;
       // Small stages use proportionally smaller dots, so resolution reads the same everywhere.
       scale = Math.min(Math.max(Math.min(width, height) / 600, 0.5), 1);
       cols = Math.max(1, Math.ceil(width / BASE));

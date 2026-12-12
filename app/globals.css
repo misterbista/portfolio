@@ -671,6 +671,8 @@ strong[data-focus] {
 }
 
 .colophon {
+  /* A second landing point at the very end, for browsers that won't settle on the footer's top. */
+  scroll-snap-align: end;
   display: flex;
   justify-content: flex-end;
   padding-top: 1rem;
@@ -758,9 +760,9 @@ strong[data-focus] {
     left: var(--page-gutter);
   }
 
+  /* The stacked stage has no room to spare: no chapter rail. */
   .story-stage__rail {
-    bottom: 0.25rem;
-    left: calc(var(--page-gutter) - 0.85rem);
+    display: none;
   }
 
   .story-stage__rail button {
