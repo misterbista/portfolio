@@ -16,7 +16,7 @@
   --stage-opacity: 0.42;
   --ambient-opacity: 0.05;
   --stage-height: 42svh;
-  --reading-height: 30svh;
+  --reading-height: 35svh;
   /* The pinned masthead; everything else pins below it. */
   --masthead-height: calc(5.25rem + env(safe-area-inset-top, 0px));
   --page-gutter: clamp(1.75rem, 5vw, 3rem);
@@ -859,12 +859,12 @@ strong[data-focus] {
   }
 
   .story-stage__caption {
-    top: 0.75rem;
+    top: 0.5rem;
     left: var(--page-gutter);
   }
 
   .story-stage__rail {
-    bottom: 0.25rem;
+    bottom: 0;
     left: calc(var(--page-gutter) - 0.85rem);
   }
 
@@ -878,14 +878,14 @@ strong[data-focus] {
 
   .story-section {
     min-height: calc(100svh - var(--masthead-height) - var(--reading-height));
-    gap: 1.5rem;
+    gap: 1.25rem;
     padding-bottom: 3rem;
     scroll-margin-top: calc(var(--masthead-height) + var(--reading-height));
   }
 
   .story-section h2 {
     top: calc(var(--masthead-height) + var(--reading-height));
-    padding-top: 1.75rem;
+    padding-top: 1.25rem;
   }
 }
 
