@@ -19,11 +19,11 @@ const LENS_RADIUS = 92;
 const CHAPTER_SELECTOR = ".story-text > .story-header, .story-text > .story-section";
 
 const CHAPTERS = [
-  { chapter: "My Story", title: "Behind the screen", cell: 12 },
-  { chapter: "Beginning", title: "Two beginnings", cell: 10 },
-  { chapter: "Ownership", title: "The whole lifecycle", cell: 8 },
-  { chapter: "Production", title: "Live systems", cell: 6 },
-  { chapter: "Now", title: "What lies underneath", cell: 4 },
+  { chapter: "My Story", title: "Behind the screen", cell: 12, mobileScale: 0.54 },
+  { chapter: "Beginning", title: "Two beginnings", cell: 10, mobileScale: 0.43 },
+  { chapter: "Ownership", title: "The whole lifecycle", cell: 8, mobileScale: 0.53 },
+  { chapter: "Production", title: "Live systems", cell: 6, mobileScale: 0.38 },
+  { chapter: "Now", title: "What lies underneath", cell: 4, mobileScale: 0.32 },
 ];
 
 const scaledCell = (cell: number, scale: number) => Math.max(BASE, Math.round((cell * scale) / BASE) * BASE);
@@ -46,6 +46,7 @@ export function StoryStage() {
     if (!stage || !canvas || !ctx) return;
 
     const chapters = Array.from(document.querySelectorAll<HTMLElement>(CHAPTER_SELECTOR)).slice(0, SCENES.length);
+    const stackedLayout = window.matchMedia("(max-width: 820px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let width = 0;
@@ -91,7 +92,7 @@ export function StoryStage() {
       const vh = window.innerHeight;
       const stageBox = stage.getBoundingClientRect();
       // On phones the stage sits on top, so the reading line is in the space below it.
-      const stacked = stageBox.width > window.innerWidth * 0.8;
+      const stacked = stackedLayout.matches;
       const line = stacked ? stageBox.bottom + (vh - stageBox.bottom) * 0.35 : vh * 0.5;
       // Wait until the outgoing text has passed behind its sticky heading.
       // Ease between whole scenes so pausing here never leaves two drawings overlaid.
@@ -190,14 +191,19 @@ export function StoryStage() {
       const from = Math.min(Math.floor(shownPosition), SCENES.length - 1);
       const to = Math.min(from + 1, SCENES.length - 1);
       const blend = shownPosition - from;
-      const usable = height - insetTop - insetBottom;
-      // A short, wide stage (stacked above the text) is mostly empty sideways: let the art use
-      // the full height and run gently under the caption and rail instead of shrinking to fit.
-      const wide = smoothstep(1.15, 1.65, width / height);
-      const s = Math.min(width, usable) * 0.42 * (1 - wide) + Math.min(width, height) * 0.52 * wide;
-      const edge = 40 - 26 * wide;
+      const usable = Math.max(1, height - insetTop - insetBottom);
+      // Each drawing has a different vertical extent. Fit it between the caption
+      // and controls, interpolating the scale during chapter transitions.
+      const stacked = stackedLayout.matches;
+      const mobileScale = CHAPTERS[from].mobileScale * (1 - blend) + CHAPTERS[to].mobileScale * blend;
+      const wide = stacked ? 0 : smoothstep(1.15, 1.65, width / height);
+      const s = stacked
+        ? Math.min(width, usable) * mobileScale
+        : Math.min(width, usable) * 0.42 * (1 - wide) + Math.min(width, height) * 0.52 * wide;
+      const edge = stacked ? Math.min(24, usable * 0.13) : 40 - 26 * wide;
       const cx = width / 2;
-      const cy = height / 2 + (insetTop - insetBottom) * (1 - wide) / 2;
+      const middle = insetTop + usable / 2;
+      const cy = middle + (height / 2 - middle) * wide;
 
       const sample = (x: number, y: number) => {
         let v = 0;
@@ -239,14 +245,13 @@ export function StoryStage() {
       drawScene(to, blend);
 
       // Keep the whole lens inside the artwork, including during mobile resizing.
-      const limit = Math.max(0, Math.min(width, usable) / 2 - 4);
-      const radius = Math.min(limit, LENS_RADIUS * (steering ? 1 : 0.8), usable * 0.33);
+      const limit = Math.max(0, Math.min(width / 2 - 4, usable / 2 - 4, usable * 0.33));
+      const radius = Math.min(limit, LENS_RADIUS * (steering ? 1 : 0.8));
       const instant = reducedMotion.matches || !lens.r;
       const follow = instant ? 1 : 1 - Math.exp(-dt / (steering ? 56 : 480));
       lens.r = Math.min(limit, lens.r + (radius - lens.r) * follow);
       const pad = lens.r + 3;
       const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-      const middle = insetTop + usable / 2;
       const spanX = Math.min(s * 0.62, cx - pad);
       const spanY = Math.min(s * 0.55, usable / 2 - pad);
       const restX = cx + spanX * Math.cos(phase);
