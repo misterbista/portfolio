@@ -4,8 +4,9 @@ export const siteConfig = {
   name: "Piyushraj Bista",
   role: "Full Stack Developer",
   title: "Piyushraj Bista — Full Stack Developer",
+  introduction: "I’m Piyushraj, a full-stack software engineer in Kathmandu.",
   description:
-    "Full Stack Developer in Kathmandu building reliable enterprise systems with .NET, React, Angular, SQL Server, and Azure.",
+    "I build web and mobile apps for aged care and NDIS providers. I specialise in React, TypeScript, C# and .NET.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? productionUrl,
   email: "piyushrajbista@outlook.com",
   location: "Kathmandu, Nepal",

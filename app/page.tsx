@@ -87,12 +87,9 @@ export default function Home() {
               <h1>Behind the<br />screen<span className="title-period">.</span></h1>
               <div className="story-header__intro">
                 <p className="story-header__lead">
-                  I’m Piyushraj, a full-stack software engineer in Kathmandu.
+                  {siteConfig.introduction}
                 </p>
-                <p>
-                  I build web and mobile apps for aged care and NDIS providers.
-                  I specialise in React, TypeScript, C# and .NET.
-                </p>
+                <p>{siteConfig.description}</p>
                 <div className="intro-links">
                   <a className="contact-link" href="#chapter-beginning">My story <span aria-hidden="true">↓</span></a>
                   <a className="text-link" href="#contact">Contact</a>

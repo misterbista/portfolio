@@ -103,7 +103,7 @@ export default async function OpenGraphImage() {
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            padding: "72px 0 104px 80px",
+            padding: "56px 0 60px 72px",
             width: 1200 - STAGE.width,
           }}
         >
@@ -113,13 +113,13 @@ export default async function OpenGraphImage() {
               {siteConfig.role} · {siteConfig.location}
             </span>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <div style={{ display: "flex", fontSize: 68, fontWeight: 500, letterSpacing: "-4px", lineHeight: 1 }}>
               Behind the screen.
             </div>
-            <div style={{ display: "flex", flexDirection: "column", fontSize: 29, letterSpacing: "-1.45px", lineHeight: 1.5 }}>
-              <span>From healthcare workflows</span>
-              <span>to production performance.</span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16, fontSize: 23, letterSpacing: "-0.8px", lineHeight: 1.35 }}>
+              <span style={{ fontSize: 26 }}>{siteConfig.introduction}</span>
+              <span style={{ color: "#383838" }}>{siteConfig.description}</span>
             </div>
           </div>
         </div>
