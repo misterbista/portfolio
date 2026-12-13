@@ -17,6 +17,7 @@ export const siteConfig = {
     "Full-stack development",
     ".NET",
     "ASP.NET Core",
+    ".NET BackgroundService",
     "React",
     "Angular",
     "Microsoft SQL Server",

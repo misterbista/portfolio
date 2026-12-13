@@ -36,24 +36,50 @@ const node = (gx: number, gy: number): [number, number] => [
   (gx + 0.5 + (hash(gx, gy) - 0.5) * 0.6) * NET,
   (gy + 0.5 + (hash(gy + 9, gx) - 0.5) * 0.6) * NET,
 ];
+// Neighbour positions and links are fixed. Reuse them across pixels and frames.
+const neighbourhood = (gx: number, gy: number) => {
+  const nodes = [];
+  const links: { ax: number; ay: number; bx: number; by: number; left: number; right: number; top: number; bottom: number }[] = [];
+  for (let i = gx - 1; i <= gx + 1; i++) {
+    for (let j = gy - 1; j <= gy + 1; j++) {
+      const [ax, ay] = node(i, j);
+      nodes.push({ ax, ay, phase: hash(i, j) * 20 });
+      const link = ([bx, by]: [number, number]) => {
+        links.push({
+          ax, ay, bx, by,
+          left: Math.min(ax, bx) - 8, right: Math.max(ax, bx) + 8,
+          top: Math.min(ay, by) - 8, bottom: Math.max(ay, by) + 8,
+        });
+      };
+      if (hash(i + 3, j) > 0.35) link(node(i + 1, j));
+      if (hash(i, j + 5) > 0.45) link(node(i, j + 1));
+    }
+  }
+  return { nodes, links };
+};
+
+const cells = new Map<string, ReturnType<typeof neighbourhood>>();
 export const network = (x: number, y: number, t: number) => {
   const gx = Math.floor(x / NET);
   const gy = Math.floor(y / NET);
+  const key = gx + "," + gy;
+  let cell = cells.get(key);
+  if (!cell) {
+    if (cells.size >= 512) cells.clear();
+    cell = neighbourhood(gx, gy);
+    cells.set(key, cell);
+  }
+  // Beyond these bounds the Gaussian contribution is below 1e-16.
   let v = 0;
-  for (let i = -1; i <= 1; i++) {
-    for (let j = -1; j <= 1; j++) {
-      const [ax, ay] = node(gx + i, gy + j);
-      const pulse = 0.6 + 0.6 * Math.max(0, Math.sin(t * 2 + hash(gx + i, gy + j) * 20)) ** 4;
-      v = Math.max(v, 1.3 * pulse * dot(x - ax, y - ay, 3.2));
-      if (hash(gx + i + 3, gy + j) > 0.35) {
-        const [bx, by] = node(gx + i + 1, gy + j);
-        v = Math.max(v, 0.75 * Math.exp(-(segment(x, y, ax, ay, bx, by) ** 2) / 1.6));
-      }
-      if (hash(gx + i, gy + j + 5) > 0.45) {
-        const [bx, by] = node(gx + i, gy + j + 1);
-        v = Math.max(v, 0.75 * Math.exp(-(segment(x, y, ax, ay, bx, by) ** 2) / 1.6));
-      }
-    }
+  for (const { ax, ay, phase } of cell.nodes) {
+    if (Math.abs(x - ax) > 20 || Math.abs(y - ay) > 20) continue;
+    const pulse = 0.6 + 0.6 * Math.max(0, Math.sin(t * 2 + phase)) ** 4;
+    v = Math.max(v, 1.3 * pulse * dot(x - ax, y - ay, 3.2));
+  }
+  for (const edge of cell.links) {
+    if (x < edge.left || x > edge.right || y < edge.top || y > edge.bottom) continue;
+    const d = segment(x, y, edge.ax, edge.ay, edge.bx, edge.by);
+    v = Math.max(v, 0.75 * Math.exp(-(d * d) / 1.6));
   }
   return v;
 };

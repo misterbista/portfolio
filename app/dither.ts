@@ -27,9 +27,13 @@ export const hash = (x: number, y: number) => {
 };
 
 // The theme's --ink colour as a packed pixel (ImageData is little-endian RGBA on every browser platform).
-export const readInk = (ctx: CanvasRenderingContext2D) => {
-  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+// Read through a private 1x1 canvas: the visible canvases may belong to the dither worker.
+let scratch: CanvasRenderingContext2D | null = null;
+export const readInk = () => {
+  scratch ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!scratch) return 0xff000000;
+  scratch.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+  scratch.fillRect(0, 0, 1, 1);
+  const [r, g, b] = scratch.getImageData(0, 0, 1, 1).data;
   return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 };

@@ -1,9 +1,10 @@
+import { CopyEmail } from "./copy-email";
 import Link from "next/link";
 import { siteConfig } from "./site-config";
 import { ThemeToggle } from "./theme-toggle";
 import { StoryStage } from "./story-stage";
 import { Horizon } from "./horizon";
-import { ChapterSnap } from "./chapter-snap";
+import { MobileMasthead } from "./mobile-masthead";
 import { AmbientDither } from "./ambient-dither";
 
 const profileJsonLd = {
@@ -49,7 +50,7 @@ const profileJsonLd = {
 export default function Home() {
   return (
     <main className="story-shell">
-      <ChapterSnap />
+      <MobileMasthead />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -83,134 +84,127 @@ export default function Home() {
           <div className="story-text">
             <AmbientDither />
             <header className="story-header" id="story-content">
-              <h1>My Story<span className="title-period">.</span></h1>
+              <h1>Behind the<br />screen<span className="title-period">.</span></h1>
               <div className="story-header__intro">
                 <p className="story-header__lead">
-                  Curiosity brought me to software. Ownership keeps me here.
+                  I’m Piyushraj, a full-stack software engineer in Kathmandu.
                 </p>
                 <p>
-                  I’ve always wanted to understand what happens behind the screen.
-                  That curiosity took me from writing my first APIs to owning
-                  systems people depend on.
+                  I build web and mobile apps for aged care and NDIS providers.
+                  I specialise in React, TypeScript, C# and .NET.
                 </p>
+                <div className="intro-links">
+                  <a className="contact-link" href="#chapter-beginning">My story <span aria-hidden="true">↓</span></a>
+                  <a className="text-link" href="#contact">Contact</a>
+                </div>
               </div>
-              <a className="scroll-cue" href="#chapter-beginning">
-                <span>Begin the story</span>
-                <span className="scroll-cue__line" aria-hidden="true" />
-              </a>
             </header>
 
             <section className="story-section" id="chapter-beginning" aria-labelledby="beginning">
-              <h2 id="beginning">Beginning</h2>
+              <h2 id="beginning">My first request.</h2>
               <div className="story-section__body">
                 <p>
-                  At <strong data-focus="0">Citytech Global</strong>, I built REST APIs
-                  with Java and Micronaut as a backend intern. For the first time, I could
-                  follow a request from the screen into code I could read, run, and
-                  change.
+                  As a backend intern at <strong data-focus="0">Citytech Global</strong>,
+                  I built REST APIs with Java and Micronaut. For the first time, I could
+                  follow a request from the screen into code I could read, run, and change.
                 </p>
                 <p>
-                  Around the same time, I co-founded <strong data-focus="1">Autovity
-                  Tech</strong>. Nobody hands a founder a ticket. Before I could design a
-                  system, I had to figure out which problem was worth solving for the
-                  business.
-                </p>
-                <p className="story-section__closing">
-                  I was learning how to build software and how to decide what to build at
-                  the same time.
+                  Around the same time, I co-founded <strong data-focus="1">Autovity Tech</strong>.
+                  Nobody hands a founder a ticket. Before I could design a system, I had
+                  to figure out which problem was worth solving.
                 </p>
               </div>
             </section>
 
             <section className="story-section" aria-labelledby="ownership">
-              <h2 id="ownership">Ownership</h2>
+              <h2 id="ownership">Beyond the ticket.</h2>
               <div className="story-section__body">
                 <p>
-                  At <strong data-focus="0">Waterflow Technology</strong>, I started out
-                  building features for enterprise applications with ASP.NET Core, React,
-                  Next.js, and SQL.
+                  At <strong data-focus="0">Waterflow Technology</strong>, I built
+                  enterprise applications with ASP.NET Core, React, Next.js, and SQL.
                 </p>
                 <p>
-                  Then I started talking to stakeholders about requirements, helping shape
-                  the architecture, testing releases, and maintaining what we shipped.
-                  Each of those used to look like someone else’s job.
-                </p>
-                <p>
-                  Once I was on both sides of a release, I could see how a decision made
-                  in a planning meeting might make a feature hard to test or change months
-                  later.
+                  Then I started talking to stakeholders, helping shape the architecture,
+                  testing releases, and maintaining what we shipped. Each of those used
+                  to look like someone else’s job.
                 </p>
                 <p className="story-section__closing">
-                  What I learned maintaining one feature shaped the questions I asked
-                  before building the next.
+                  Maintaining a feature changed the questions I asked before building
+                  the next one. How will we test it? What happens when the rules change?
                 </p>
               </div>
             </section>
 
             <section className="story-section" aria-labelledby="production">
-              <h2 id="production">Production</h2>
+              <h2 id="production">When things slow down.</h2>
               <div className="story-section__body">
                 <p>
-                  As a Product Engineer at <strong data-focus="0">ITsutra</strong>, I
-                  worked on enterprise software built with .NET, Azure, and Dynamics 365.
-                  Some of the hardest problems only appeared under production load.
+                  How do you investigate a slowdown you can’t reproduce locally?
                 </p>
                 <p>
-                  How do you investigate a slowdown you can’t reproduce locally? I
-                  introduced centralized logging and monitoring so we could see what was
-                  happening across services. I also tuned database queries and added
-                  caching to speed up requests.
+                  At <strong data-focus="0">ITsutra</strong>, some problems only
+                  surfaced under production load. As a Product Engineer working with
+                  .NET, Azure, and Dynamics 365, I introduced centralized logging and
+                  monitoring so the team could see what was happening across services.
                 </p>
                 <p>
-                  I mentored junior developers and reviewed their code. That gave me a
-                  chance to bring what I’d learned in production back to the team.
-                </p>
-                <p className="story-section__closing">
-                  One question I like to ask about a change is how we’ll know if it’s
-                  working once it ships.
+                  That experience followed me into code reviews and mentoring.
+                  One question I like to ask is how we’ll know if a change is working
+                  once it ships.
                 </p>
               </div>
             </section>
 
             <section className="story-section" aria-labelledby="now">
-              <h2 id="now">Now</h2>
+              <h2 id="now">What I’m building.</h2>
               <div className="story-section__body">
                 <p>
-                  Today, I’m a Full Stack Developer at <strong data-focus="0">Tekkon
-                  Nepal</strong>. I work with Plancare Australia on software for managing
-                  healthcare services.
+                  Today I’m a Full Stack Developer at <strong data-focus="0">Tekkon Nepal</strong>,
+                  working with Plancare Australia on software for aged care providers
+                  and teams delivering services under the National Disability Insurance Scheme (NDIS).
                 </p>
                 <p>
-                  Part of my job is talking with stakeholders about how their teams work.
-                  I translate those conversations into workflows, APIs, and background
-                  jobs using C#, ASP.NET Core, React, Angular, and SQL Server.
+                  I work on CarePlan and have also contributed to Plancare’s mobile apps.
+                  On the web, my work spans React and Angular interfaces, C# APIs built with
+                  ASP.NET Core, and SQL Server.
                 </p>
                 <p>
-                  The problems I enjoy most rarely end with “write another endpoint.” When
-                  a screen is slow, I want to follow the request all the way down to the
-                  database. Which query is doing too much work? What changes when more
-                  people use the system at once?
+                  I fix bugs and improve the user interface. On the backend, I built
+                  a local index for Australian Business Number (ABN) lookups and
+                  reduced round trips to SQL Server.
+                </p>
+                <h3 className="background-work">Background jobs in .NET</h3>
+                <p>
+                  I use <code>BackgroundService</code> to automate scheduled work.
+                  My jobs generate recurring appointments, calculate budget forecasts,
+                  and process invoices and claims.
+                </p>
+                <p>
+                  I’ve also worked on email and notification delivery, ABN data
+                  synchronisation and indexing, document processing, and storage cleanup.
                 </p>
                 <p className="story-section__closing">
-                  That’s still what draws me behind the screen. I want to understand the
-                  problem from the first conversation and stay with it long enough to see
-                  how the solution holds up.
+                  When a job fails, I want to know which run failed and what happened
+                  before the retry. I’ve worked on retry logic and failure handling.
+                  At CareTaskr, I preserved log correlation across jobs and added job
+                  IDs to failure logs so developers could trace individual runs.
                 </p>
               </div>
             </section>
           </div>
           <StoryStage />
-          <footer className="story-footer">
+          <footer className="story-footer" id="contact">
             <Horizon />
             <div className="story-footer__invitation">
               <h2>Still curious.</h2>
               <p>
-                If you’re working on something worth thinking through, I’d love
-                to hear about it.
+                I’d love to hear about a tricky production issue, an architecture
+                decision you’re weighing, or something you’re building.
               </p>
               <a className="contact-link" href={`mailto:${siteConfig.email}`}>
                 Let’s talk <span aria-hidden="true">↗</span>
               </a>
+              <CopyEmail />
             </div>
             <address
               className="story-footer__links"
@@ -235,6 +229,7 @@ export default function Home() {
         </div>
 
         <div className="colophon">
+          <span>Designed and built by Piyushraj in Kathmandu, Nepal.</span>
           <a className="text-link" href="#top">Back to top <span aria-hidden="true">↑</span></a>
         </div>
       </article>
